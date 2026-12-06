@@ -1,0 +1,8 @@
+{
+  "name": "dom-examples",
+  "private": true,
+  "description": "Coursework test dependencies for dom-examples",
+  "devDependencies": {
+    "playwright": "^1.65.2"
+  }
+}
