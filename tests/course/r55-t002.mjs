@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import fs from "node:fs/promises";
 import net from "node:net";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
@@ -9,6 +10,20 @@ import { chromium } from "playwright";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const repoRoot = path.resolve(__dirname, "..", "..");
+
+function parseArgs(argv) {
+  let targetUrl = "";
+  let skipNegative = false;
+  for (let i = 0; i < argv.length; i += 1) {
+    if (argv[i] === "--target-url" && argv[i + 1]) {
+      targetUrl = argv[i + 1];
+      i += 1;
+    } else if (argv[i] === "--skip-negative") {
+      skipNegative = true;
+    }
+  }
+  return { targetUrl, skipNegative };
+}
 
 function getFreePort() {
   return new Promise((resolve, reject) => {
@@ -96,10 +111,10 @@ function installWebGpuStub() {
       return {
         size,
         usage,
-        mapAsync: async () => { },
+        mapAsync: async () => {},
         getMappedRange: (offset = 0, length = size) =>
           buffer.slice(offset, offset + length),
-        unmap: () => { },
+        unmap: () => {},
       };
     },
     createBindGroupLayout: () => ({}),
@@ -108,16 +123,16 @@ function installWebGpuStub() {
     createComputePipeline: () => ({}),
     createCommandEncoder: () => ({
       beginComputePass: () => ({
-        setPipeline: () => { },
-        setBindGroup: () => { },
-        dispatchWorkgroups: () => { },
-        end: () => { },
+        setPipeline: () => {},
+        setBindGroup: () => {},
+        dispatchWorkgroups: () => {},
+        end: () => {},
       }),
-      copyBufferToBuffer: () => { },
+      copyBufferToBuffer: () => {},
       finish: () => ({}),
     }),
     queue: {
-      submit: () => { },
+      submit: () => {},
     },
   };
 
@@ -162,9 +177,12 @@ async function checkViewport(
       width: viewport.width,
       height: viewport.height,
     });
+    const consoleLogPromise = page.waitForEvent("console", {
+      predicate: (msg) => msg.text().includes("Float32Array"),
+      timeout: 5000,
+    });
     await page.goto(targetUrl, { waitUntil: "load" });
-    // Wait briefly for the async WebGPU stub init() call to finish logging.
-    await page.waitForTimeout(150);
+    await consoleLogPromise;
 
     if (screenshotDir) {
       await fs.mkdir(screenshotDir, { recursive: true });
@@ -213,42 +231,42 @@ async function checkViewport(
         hasMain: Boolean(main),
         mainVisible: mainStyles
           ? mainStyles.display !== "none" &&
-          mainStyles.visibility !== "hidden" &&
-          mainStyles.opacity !== "0"
+            mainStyles.visibility !== "hidden" &&
+            mainStyles.opacity !== "0"
           : false,
         mainRect: mainRect
           ? {
-            x: mainRect.x,
-            y: mainRect.y,
-            width: mainRect.width,
-            height: mainRect.height,
-            right: mainRect.right,
-            bottom: mainRect.bottom,
-          }
+              x: mainRect.x,
+              y: mainRect.y,
+              width: mainRect.width,
+              height: mainRect.height,
+              right: mainRect.right,
+              bottom: mainRect.bottom,
+            }
           : null,
         h1Text: h1?.textContent?.trim() ?? null,
         h1InMain: Boolean(main && h1 && main.contains(h1)),
         h1Visible: h1Styles
           ? h1Styles.display !== "none" &&
-          h1Styles.visibility !== "hidden" &&
-          h1Styles.opacity !== "0"
+            h1Styles.visibility !== "hidden" &&
+            h1Styles.opacity !== "0"
           : false,
         h1Rect: h1Rect
           ? {
-            x: h1Rect.x,
-            y: h1Rect.y,
-            width: h1Rect.width,
-            height: h1Rect.height,
-            right: h1Rect.right,
-            bottom: h1Rect.bottom,
-          }
+              x: h1Rect.x,
+              y: h1Rect.y,
+              width: h1Rect.width,
+              height: h1Rect.height,
+              right: h1Rect.right,
+              bottom: h1Rect.bottom,
+            }
           : null,
       };
     });
 
     assert.ok(
       layout.viewportMetaContent &&
-      layout.viewportMetaContent.includes("width=device-width"),
+        layout.viewportMetaContent.includes("width=device-width"),
       `Missing width=device-width viewport meta tag (got ${layout.viewportMetaContent})`
     );
     assert.ok(layout.hasMain, "Page must render a <main> content region");
@@ -266,20 +284,24 @@ async function checkViewport(
       `Horizontal overflow on body at ${viewport.width}x${viewport.height}: scrollWidth=${layout.bodyScrollWidth} > innerWidth=${layout.innerWidth}`
     );
 
-    assert.ok(layout.mainRect && layout.mainRect.width > 0 && layout.mainRect.height > 0);
+    assert.ok(
+      layout.mainRect && layout.mainRect.width > 0 && layout.mainRect.height > 0
+    );
     assert.ok(
       layout.mainRect.x >= 0 && layout.mainRect.right <= layout.innerWidth,
       `<main> is clipped horizontally at ${viewport.width}x${viewport.height}: ${JSON.stringify(layout.mainRect)}`
     );
 
-    assert.ok(layout.h1Rect && layout.h1Rect.width > 0 && layout.h1Rect.height > 0);
+    assert.ok(
+      layout.h1Rect && layout.h1Rect.width > 0 && layout.h1Rect.height > 0
+    );
     assert.ok(
       layout.h1Rect.x >= 0 && layout.h1Rect.right <= layout.innerWidth,
       `<h1> is clipped horizontally at ${viewport.width}x${viewport.height}: ${JSON.stringify(layout.h1Rect)}`
     );
     assert.ok(
       layout.h1Rect.y >= layout.mainRect.y &&
-      layout.h1Rect.bottom <= layout.mainRect.bottom + 1,
+        layout.h1Rect.bottom <= layout.mainRect.bottom + 1,
       `<h1> is clipped outside <main> vertical bounds at ${viewport.width}x${viewport.height}`
     );
 
@@ -289,31 +311,122 @@ async function checkViewport(
   }
 }
 
-async function main() {
+async function runNegativeCheck() {
+  const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "r55-t002-neg-"));
+  const demoDir = path.join(repoRoot, "webgpu-compute-demo");
   const port = await getFreePort();
-  const targetUrl = `http://127.0.0.1:${port}/webgpu-compute-demo/index.html`;
+  const brokenUrl = `http://127.0.0.1:${port}/index.html`;
+  let negServer;
+
+  try {
+    const originalHtml = await fs.readFile(
+      path.join(demoDir, "index.html"),
+      "utf8"
+    );
+    const brokenHtml = originalHtml.replace(
+      /<meta\s+name=["']viewport["'][^>]*>\s*/i,
+      ""
+    );
+    assert.notEqual(
+      brokenHtml,
+      originalHtml,
+      "Negative check setup must strip the viewport meta tag"
+    );
+
+    await fs.writeFile(path.join(tempDir, "index.html"), brokenHtml, "utf8");
+    await fs.copyFile(
+      path.join(demoDir, "script.js"),
+      path.join(tempDir, "script.js")
+    );
+
+    negServer = spawn(
+      "python3",
+      ["-m", "http.server", String(port), "--bind", "127.0.0.1"],
+      {
+        cwd: tempDir,
+        stdio: ["ignore", "pipe", "pipe"],
+      }
+    );
+    await waitForServerReady(brokenUrl, negServer);
+
+    const childResult = await new Promise((resolve, reject) => {
+      const child = spawn(
+        process.execPath,
+        [__filename, "--target-url", brokenUrl, "--skip-negative"],
+        {
+          cwd: repoRoot,
+          env: { ...process.env, R55_SCREENSHOT_DIR: "" },
+          stdio: ["ignore", "pipe", "pipe"],
+        }
+      );
+      let stdout = "";
+      let stderr = "";
+      child.stdout.on("data", (chunk) => {
+        stdout += chunk.toString();
+      });
+      child.stderr.on("data", (chunk) => {
+        stderr += chunk.toString();
+      });
+      child.on("error", reject);
+      child.on("exit", (code) => {
+        resolve({ code, stdout, stderr });
+      });
+    });
+
+    assert.notEqual(
+      childResult.code,
+      0,
+      "Negative check must exit non-zero when viewport meta tag is missing"
+    );
+    assert.ok(
+      childResult.stderr.includes("Missing width=device-width viewport meta tag"),
+      `Expected missing viewport assertion message in negative check stderr, got: ${childResult.stderr}`
+    );
+
+    return {
+      exitCode: childResult.code,
+      expectedFailureMatched: true,
+    };
+  } finally {
+    await stopServer(negServer);
+    await fs.rm(tempDir, { recursive: true, force: true });
+  }
+}
+
+async function main() {
+  const { targetUrl: overrideUrl, skipNegative } = parseArgs(
+    process.argv.slice(2)
+  );
   const screenshotDir = process.env.R55_SCREENSHOT_DIR || "";
   const screenshotPrefix = process.env.R55_SCREENSHOT_PREFIX || "run";
 
-  const serverProc = spawn(
-    "python3",
-    ["-m", "http.server", String(port), "--bind", "127.0.0.1"],
-    {
-      cwd: repoRoot,
-      stdio: ["ignore", "pipe", "pipe"],
-    }
-  );
-
+  let serverProc = null;
+  let targetUrl = overrideUrl;
   let serverLogs = "";
-  serverProc.stderr.on("data", (chunk) => {
-    serverLogs += chunk.toString();
-  });
+
+  if (!targetUrl) {
+    const port = await getFreePort();
+    targetUrl = `http://127.0.0.1:${port}/webgpu-compute-demo/index.html`;
+    serverProc = spawn(
+      "python3",
+      ["-m", "http.server", String(port), "--bind", "127.0.0.1"],
+      {
+        cwd: repoRoot,
+        stdio: ["ignore", "pipe", "pipe"],
+      }
+    );
+    serverProc.stderr.on("data", (chunk) => {
+      serverLogs += chunk.toString();
+    });
+  }
 
   let browser;
   let context;
 
   try {
-    await waitForServerReady(targetUrl, serverProc);
+    if (serverProc) {
+      await waitForServerReady(targetUrl, serverProc);
+    }
 
     browser = await chromium.launch({ headless: true });
     context = await browser.newContext();
@@ -339,6 +452,8 @@ async function main() {
       "Mobile and desktop viewports should render identical heading content"
     );
 
+    const negativeCheck = skipNegative ? null : await runNegativeCheck();
+
     console.log(
       JSON.stringify(
         {
@@ -349,6 +464,7 @@ async function main() {
             "360x800": mobile,
             "1280x800": desktop,
           },
+          negativeCheck,
         },
         null,
         2
@@ -370,4 +486,3 @@ main().catch((err) => {
   console.error("FAIL:", err);
   process.exitCode = 1;
 });
-
