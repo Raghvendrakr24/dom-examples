@@ -1,0 +1,5 @@
+Node.js: v26.14.0
+npm: 11.21.3
+Python: Python 3.9.6
+Playwright: Version 1.65.2 (Chromium Headless Shell 159.0.8154.6 / playwright chromium v1255)
+

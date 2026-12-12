@@ -2,7 +2,10 @@
   "name": "dom-examples",
   "private": true,
   "description": "Coursework test dependencies for dom-examples",
+  "scripts": {
+    "test:r55-t002": "node tests/course/r55-t002.mjs"
+  },
   "devDependencies": {
-    "playwright": "^1.65.2"
+    "playwright": "1.65.2"
   }
 }
