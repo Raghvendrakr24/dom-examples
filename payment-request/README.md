@@ -13,3 +13,21 @@
 * [Payment Request Codelab](https://codelabs.developers.google.com/codelabs/payment-request-api/#0) from Google
 * [VeggieShop](https://github.com/pjbazin/wpwg-demo) e-commerce website demo and source code
 * [WhiteCollar](https://github.com/pjbazin/wpwg-demo/tree/master/WhiteCollar) web payment app demo and source code
+
+## Run and test
+
+1. Start a local HTTP server from the repository root:
+
+   ```bash
+   python3 -m http.server 8000
+   ```
+
+2. Open `http://localhost:8000/payment-request/recommend-payment-app.html` in a browser and click **Checkout** (cancelling the Payment Request sheet shows `#legacy` with **Try again** to return to `#intro`).
+
+3. Run the automated Playwright regression check from the repository root (stubs `window.PaymentRequest`):
+
+   ```bash
+   npm install
+   npx playwright install chromium
+   node tests/course/r55-t003.mjs
+   ```

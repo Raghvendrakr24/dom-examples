@@ -46,14 +46,26 @@
       The Payment Request API is unsupported or was cancelled or failed.
       Here we can proceed with a fallback (not implemented for this demo).
     </p>
+    <button id="retry-button" type="button">Try again</button>
   </div>
 
   <script type="text/javascript">
     
     var checkoutButton = document.getElementById('checkout-button');
+    var retryButton = document.getElementById('retry-button');
     var introPanel = document.getElementById('intro');
     var successPanel = document.getElementById('success');
     var legacyPanel = document.getElementById('legacy');
+
+    function showLegacyFallback() {
+      introPanel.style.display = 'none';
+      legacyPanel.style.display = 'block';
+    }
+
+    retryButton.addEventListener('click', function() {
+      legacyPanel.style.display = 'none';
+      introPanel.style.display = 'block';
+    });
 
     // Feature detection
     if (window.PaymentRequest) {
@@ -72,7 +84,8 @@
                 // For demo purposes:
                 introPanel.style.display = 'none';
                 successPanel.style.display = 'block';
-              });
+              })
+            .catch(showLegacyFallback);
 
         }).catch(function(error) {
 
@@ -88,8 +101,7 @@
 
           } else {
             // Other kinds of errors; cancelled or failed payment. For demo purposes:
-            introPanel.style.display = 'none';
-            legacyPanel.style.display = 'block';
+            showLegacyFallback();
           }
 
         });        
@@ -97,11 +109,7 @@
     } else {
       
       // Payment Request is unsupported
-      checkoutButton.addEventListener('click', function() {
-        // For demo purposes:
-        introPanel.style.display = 'none';
-        legacyPanel.style.display = 'block';
-      });
+      checkoutButton.addEventListener('click', showLegacyFallback);
     }
 
     function buildSupportedPaymentMethodData() {
