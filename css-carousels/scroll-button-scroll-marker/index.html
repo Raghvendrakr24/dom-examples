@@ -8,6 +8,11 @@
   </head>
   <body>
     <h1>CSS carousel demo 1</h1>
+    <p class="carousel-fallback" role="status">
+      Your browser does not support CSS carousel pseudo-elements
+      (<code>::scroll-button()</code> / <code>::scroll-marker</code>). Use the
+      horizontal scrollbar or keyboard scrolling to browse pages.
+    </p>
     <ul>
       <li>
         <h2>Page 1</h2>
@@ -34,5 +39,14 @@
         <p><button>Press me</button></p>
       </li>
     </ul>
+    <script>
+      const supportsCarouselControls =
+        typeof CSS !== "undefined" &&
+        typeof CSS.supports === "function" &&
+        CSS.supports("selector(::scroll-button(*))") &&
+        CSS.supports("selector(::scroll-marker)");
+      document.documentElement.dataset.carouselSupport =
+        supportsCarouselControls ? "supported" : "unsupported";
+    </script>
   </body>
 </html>
