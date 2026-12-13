@@ -7,3 +7,21 @@ The "idbcursor" directory contains a very simple IndexedDB example to demonstrat
 The "idbindex" directory contains a very simple IndexedDB example to demonstrate the usage of IDBIndex. See [https://developer.mozilla.org/en-US/docs/Web/API/IDBIndex](https://developer.mozilla.org/en-US/docs/Web/API/IDBIndex) for relevant reference pages. [Run the example live](http://mdn.github.io/dom-examples/indexeddb-examples/idbindex/).
 
 The "idbkeyrange" directory contains a very simple IndexedDB example to demonstrate the usage of IDBKeyRange. See [https://developer.mozilla.org/en-US/docs/Web/API/IDBKeyRange](https://developer.mozilla.org/en-US/docs/Web/API/IDBKeyRange) for relevant reference pages. [Run the example live](http://mdn.github.io/dom-examples/indexeddb-examples/idbkeyrange/).
+
+## Run and test (`idbindex`)
+
+1. Start a local HTTP server from the repository root:
+
+   ```bash
+   python3 -m http.server 8000
+   ```
+
+2. Open `http://localhost:8000/indexeddb-examples/idbindex/index.html` in a browser, reload the page, and click table column headings (`Last name`, `Age`, `ID`) repeatedly to confirm the table always displays 10 rows without duplication.
+
+3. Run the automated Playwright regression check from the repository root (stubs the external Google Fonts stylesheet):
+
+   ```bash
+   npm install
+   npx playwright install chromium
+   node tests/course/r55-t004.mjs
+   ```
