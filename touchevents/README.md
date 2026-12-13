@@ -11,10 +11,13 @@ Examples:
 
 2. Open `http://localhost:8000/touchevents/Multi-touch_interaction.html` in a touch-capable browser (or DevTools touch emulation) and test single/multi-touch gestures on `#target1`–`#target4`, **Start/Stop event logging**, and **Clear the log**.
 
-3. Run the deterministic Playwright regression check from the repository root (blocks external requests and compares two fresh `hasTouch: true` contexts):
+3. Run the automated Playwright regression checks from the repository root:
 
    ```bash
    npm install
    npx playwright install chromium
    node tests/course/r55-t005.mjs
+   node tests/course/r55-t010.mjs
    ```
+
+   (`r55-t005.mjs` checks deterministic two-context behavior; `r55-t010.mjs` verifies `#target1`–`#target4` touch states and proves a temporary `ontouchstart` mutation fails non-zero.)
