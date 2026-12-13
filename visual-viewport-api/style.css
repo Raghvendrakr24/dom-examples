@@ -21,3 +21,32 @@ p {
   background: lime;
   padding: 5px;
 }
+
+.skip-link {
+  position: fixed;
+  left: -9999px;
+}
+
+.skip-link:focus {
+  left: auto;
+  right: 10px;
+  top: 10px;
+  z-index: 10;
+  background: white;
+  color: black;
+  padding: 6px 10px;
+  outline: 3px solid #000;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
